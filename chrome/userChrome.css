@@ -2,16 +2,19 @@
    Classic "Firefox" app-menu button, modernized
    --------------------------------------------------------------------------
    Moves the application menu button (normally the ☰ at the far right of the
-   navigation toolbar) to the far left of the window as a full-height
-   "Firefox ▾" button, like the Firefox 4–28 app button restyled after the
-   full-height buttons in modern Windows apps. It has no fill of its own and
-   uses the surrounding text color. The whole full-height area is clickable,
-   but the hover/pressed highlight is drawn with the same shape, spacing and
-   hover color as a tab.
+   navigation toolbar) to the far left of the window as a "Firefox ▾" button,
+   like the orange Firefox 4–28 app button: a red-orange block in the
+   window's top-left corner with a bold white label and arrow. It's
+   square against the window edges, and its bottom-right corner is rounded
+   like Firefox's tabs.
 
-     - Horizontal tabs: the button sits left of the first tab.
+     - Horizontal tabs: the button sits left of the first tab, in the tab
+                        strip.
      - Vertical tabs:   the button sits at the start of the navigation
                         toolbar, left of the sidebar toggle.
+
+   Either way it runs from the top of its bar to just short of the bottom,
+   stopping where the tabs' and buttons' shapes stop.
 
    Requirements
      - Windows. (Not meant for macOS, which has its own system menu bar.)
@@ -31,27 +34,36 @@
    -------------------------------------------------------------------------- */
 :root {
   --appbutton-label: "Firefox";          /* text on the button               */
+  --appbutton-font-size: 1.15em;         /* label size; 1em = normal UI text */
+  --appbutton-font-weight: 700;          /* bold                             */
+  /* Segoe UI leaves more room above its letters than below, so a centered
+     label looks a little low. This lifts it to the optical middle; it's in
+     em so it scales with the font size. */
+  --appbutton-label-shift: -0.05em;      /* negative = up                    */
   /* Spacing inside the button. The width follows from these and the label,
      so there's no fixed width to keep in sync. */
   --appbutton-gap: 7px;                  /* between label and arrow          */
-  --appbutton-icon-size: 12px;           /* arrow icon box                   */
-  --appbutton-bg: transparent;           /* no fill at rest */
-  /* Hover uses the tab hover color; pressed / menu-open uses the toolbar
-     buttons' pressed shade, so it reads as a button rather than a tab. */
-  --appbutton-bg-hover: var(--tab-background-color-hover);
-  --appbutton-bg-active: var(--toolbarbutton-background-color-active);
-  /* Highlight shape, taken from how Firefox draws .tab-background. */
-  --appbutton-shape-inset-block: var(--tab-margin-block);
-  --appbutton-shape-inset-inline: var(--tab-margin-overflow-clip);
-  --appbutton-shape-radius: var(--tab-border-radius);
-  /* Space from the button's edge to the label / arrow: the highlight's inset
-     plus a tab's own inner padding, so the contents sit where a tab's do. */
-  --appbutton-padding-inline: calc(var(--appbutton-shape-inset-inline) + var(--tab-padding-inline));
-  /* The tab strip's text color (the button's DOM parent is the nav bar,
-     whose text color can differ from the tab strip's in some themes). */
-  --appbutton-fg: var(--toolbox-text-color);
-  --appbutton-fg-inactive: var(--toolbox-text-color-inactive);
-  --appbutton-font-weight: 600;
+  --appbutton-icon-size: 14px;           /* arrow icon box                   */
+  --appbutton-padding-inline: 12px;      /* button edge to label / arrow     */
+  --appbutton-space-after: 6px;          /* gap before the first tab         */
+  /* The rounded bottom-right corner. By default it matches the corners
+     Firefox's tabs and round toolbar buttons actually show: their radius
+     token is bigger than half their height, so CSS caps it at half the
+     height (16px, or 14px with compact density). Use a px value for your
+     own, or 0px for a square corner. */
+  --appbutton-corner-radius: min(var(--tab-border-radius), var(--tab-min-height) / 2);
+  /* Colors. Both themes use the same red-orange; set them apart to give
+     each theme its own (the brighter #ff622d suits the dark theme, but looks
+     washed out against a light tab strip). light-dark() picks one from
+     Firefox's current theme (not just the Windows setting). Hover is a
+     little lighter, pressed / menu-open a little darker, both worked out
+     from --appbutton-bg, so they follow it. */
+  --appbutton-bg-light: #e63f1b;         /* light theme: red-orange          */
+  --appbutton-bg-dark: #e63f1b;          /* dark theme: red-orange           */
+  --appbutton-bg: light-dark(var(--appbutton-bg-light), var(--appbutton-bg-dark));
+  --appbutton-bg-hover: color-mix(in srgb, var(--appbutton-bg), white 12%);
+  --appbutton-bg-active: color-mix(in srgb, var(--appbutton-bg), black 15%);
+  --appbutton-fg: white;                 /* label and arrow                  */
 }
 
 
@@ -68,7 +80,9 @@
      (a window-drag area in restored windows). We force it visible and name
      it as an anchor, so the tabs start after it. Its width comes from an
      invisible copy of the button's contents (label + gap + arrow + padding),
-     so it's always exactly as wide as the button, whatever the font.
+     so it's always exactly as wide as the button, whatever the font. Its
+     end margin is the gap before the first tab: the button covers only the
+     spacer's own box, so the margin stays clear.
      ------------------------------------------------------------------------ */
   :root:not([popup-window], [taskbartab], [mini-window]) #navigator-toolbox:not([tabs-hidden]) > #TabsToolbar {
     anchor-name: --appbutton-tabs;
@@ -78,6 +92,7 @@
     display: flex !important;
     width: auto !important;
     flex-shrink: 0 !important;
+    margin-inline-end: var(--appbutton-space-after) !important;
     anchor-name: --appbutton-slot;
   }
 
@@ -85,6 +100,7 @@
     content: var(--appbutton-label);
     visibility: hidden;
     white-space: nowrap;
+    font-size: var(--appbutton-font-size);
     font-weight: var(--appbutton-font-weight);
     padding-inline: var(--appbutton-padding-inline)
                     calc(var(--appbutton-gap) + var(--appbutton-icon-size) + var(--appbutton-padding-inline));
@@ -115,6 +131,12 @@
     -moz-window-dragging: no-drag !important;
   }
 
+  /* The colored block's bottom edge lines up with the tabs' shapes beside
+     it (section 3 uses this). */
+  :root:not([popup-window], [taskbartab], [mini-window]) #navigator-toolbox:not([tabs-hidden]) #PanelUI-menu-button {
+    --appbutton-neighbor-height: var(--tab-min-height);
+  }
+
   :root:not([popup-window], [taskbartab], [mini-window]) #PanelUI-menu-button {
     flex: 1 !important;
     margin: 0 !important;
@@ -128,12 +150,8 @@
     list-style-image: url("chrome://global/skin/icons/arrow-down-12.svg") !important;
   }
 
-  /* Follow the tab strip when the window is in the background: same text
-     color and same fade as the rest of the title bar area. */
-  :root:not([popup-window], [taskbartab], [mini-window]) #navigator-toolbox:not([tabs-hidden]) #PanelUI-menu-button:-moz-window-inactive {
-    color: var(--appbutton-fg-inactive) !important;
-  }
-
+  /* Follow the tab strip when the window is in the background: the same
+     light fade as the rest of the title bar area. */
   :root[customtitlebar]:not([popup-window], [taskbartab], [mini-window]) #navigator-toolbox:not([tabs-hidden]) #PanelUI-menu-button:-moz-window-inactive {
     opacity: var(--inactive-titlebar-opacity) !important;
   }
@@ -147,8 +165,11 @@
      vertical tabs; popups, taskbar tabs and mini windows also hide it, so
      they are excluded.) The button is already a child of #nav-bar here, so
      no positioning tricks are needed: order: -1 moves it before the sidebar
-     toggle, and it stretches to the toolbar's full height. On Windows the
-     window controls have order: 1000, so they stay at the far right.
+     toggle, and it stretches to the toolbar's full height. The nav bar has
+     no padding of its own (Firefox pads its first and last buttons
+     instead), so the button reaches the window's left and top edges. On
+     Windows the window controls have order: 1000, so they stay at the far
+     right.
      ------------------------------------------------------------------------ */
   :root:not([popup-window], [taskbartab], [mini-window]) #navigator-toolbox[tabs-hidden] > #nav-bar > #PanelUI-button {
     order: -1 !important;
@@ -159,13 +180,11 @@
     align-items: stretch !important;
   }
 
+  /* The colored block's bottom edge lines up with the other toolbar
+     buttons' hover shapes (Firefox sizes those with
+     --toolbarbutton-icon-size; section 3 uses this). */
   :root:not([popup-window], [taskbartab], [mini-window]) #navigator-toolbox[tabs-hidden] #PanelUI-menu-button {
-    /* Here the button really sits in the nav bar, so take its text color
-       (color: currentColor is the same as inheriting it). */
-    --appbutton-fg: currentColor;
-    /* The highlight matches the other nav-bar buttons' hover height
-       (Firefox sizes those with --toolbarbutton-icon-size), centered. */
-    --appbutton-shape-inset-block: calc((100% - var(--toolbarbutton-icon-size)) / 2);
+    --appbutton-neighbor-height: var(--toolbarbutton-icon-size);
   }
 
 
@@ -174,26 +193,40 @@
 
      Firefox opens the app menu anchored to the button's ".toolbarbutton-
      badge-stack" child, not to the button itself. So the badge stack is made
-     to fill the whole button: then the menu opens from the button's edge,
-     and the stack is where the colors, label and chevron go.
+     to fill the button's width and is the colored block itself: then the
+     menu opens from the block's edge, and the stack is where the colors,
+     label and chevron go.
      ------------------------------------------------------------------------ */
   :root:not([popup-window], [taskbartab], [mini-window]) #PanelUI-menu-button > .toolbarbutton-badge-stack {
     flex: 1 !important;
-    align-self: stretch !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     gap: var(--appbutton-gap) !important;
     padding-block: 0 !important;
     padding-inline: var(--appbutton-padding-inline) !important;
+    /* Start at the top of the bar and stop where the neighbors' shapes stop
+       (the tabs', or the other toolbar buttons'; see 2 and 2b), so the
+       bottom edges line up. Those shapes are centered in the bar, so their
+       bottom edge is half the bar's height plus half their own height from
+       the top. Only this colored surface gets shorter: the button around it
+       still fills the bar, so the gap below is clickable too, as it is
+       under a tab. */
+    align-self: flex-start !important;
+    height: calc(50% + var(--appbutton-neighbor-height) / 2) !important;
+    /* Square corners against the window edges, and a rounded bottom-right
+       corner. The stack's direction is the reverse of the window's (see
+       below), so its inline-start side is the right in a left-to-right
+       window, and the left in a right-to-left one, which mirrors the corner
+       with the layout. */
     border-radius: 0 !important;
+    border-end-start-radius: var(--appbutton-corner-radius) !important;
     outline: none !important;
-    /* The stack itself stays clear in every state; the visible highlight is
-       the tab-shaped ::after below. */
-    background-color: transparent !important;
-    /* Start a stacking context here, so the ::after's z-index: -1 puts it
-       behind the label but still above the toolbar's own background. */
-    isolation: isolate !important;
+    background-color: var(--appbutton-bg) !important;
+    /* Firefox's toolbar button rules reset the text color on hover; keep the
+       label and arrow in our color in every state. */
+    color: var(--appbutton-fg) !important;
+    /* No fade: Firefox's toolbar button hover changes instantly too. */
 
     /* Firefox lines the app menu up with its anchor's right edge (it normally
        lives at the right of the window). Gecko decides which edge to use from
@@ -213,8 +246,13 @@
   :root:not([popup-window], [taskbartab], [mini-window]) #PanelUI-menu-button > .toolbarbutton-badge-stack::before {
     content: var(--appbutton-label);
     direction: ltr;
+    font-size: var(--appbutton-font-size);
     font-weight: var(--appbutton-font-weight);
     white-space: nowrap;
+    /* A layout offset rather than a transform, so the text stays snapped to
+       whole pixels and sharp. */
+    position: relative;
+    top: var(--appbutton-label-shift);
   }
 
   /* The chevron. */
@@ -223,37 +261,28 @@
     height: var(--appbutton-icon-size) !important;
     padding: 0 !important;
     background: none !important;
+    /* Firefox draws this chevron about 5% of its box below center (its ink
+       runs from 4.19 to 9.00 in a 12-unit box), so lift it by that much to
+       center it. A layout offset, like the label's, keeps it sharp. */
+    position: relative !important;
+    top: calc(var(--appbutton-icon-size) * -0.05) !important;
   }
 
-  /* The tab-shaped highlight. The stack is already position: relative
-     (Firefox's default for stacks), so this sits inside it, inset by the
-     same margins a tab background has. z-index: -1 keeps it behind the
-     label and chevron. It's only paint: clicks still land on the full-height
-     stack around it. */
-  :root:not([popup-window], [taskbartab], [mini-window]) #PanelUI-menu-button > .toolbarbutton-badge-stack::after {
-    content: "";
-    position: absolute;
-    inset: var(--appbutton-shape-inset-block) var(--appbutton-shape-inset-inline);
-    z-index: -1;
-    border-radius: var(--appbutton-shape-radius);
-    background-color: var(--appbutton-bg);
-    /* No fade: tab hover in Firefox changes instantly too. */
-    pointer-events: none;
+  /* Hover, pressed, and menu-open states: lighter and darker shades. */
+  :root:not([popup-window], [taskbartab], [mini-window]) #PanelUI-menu-button:hover > .toolbarbutton-badge-stack {
+    background-color: var(--appbutton-bg-hover) !important;
   }
 
-  /* Hover, pressed, and menu-open states. */
-  :root:not([popup-window], [taskbartab], [mini-window]) #PanelUI-menu-button:hover > .toolbarbutton-badge-stack::after {
-    background-color: var(--appbutton-bg-hover);
+  :root:not([popup-window], [taskbartab], [mini-window]) #PanelUI-menu-button:is(:hover:active, [open]) > .toolbarbutton-badge-stack {
+    background-color: var(--appbutton-bg-active) !important;
   }
 
-  :root:not([popup-window], [taskbartab], [mini-window]) #PanelUI-menu-button:is(:hover:active, [open]) > .toolbarbutton-badge-stack::after {
-    background-color: var(--appbutton-bg-active);
-  }
-
-  /* Keyboard focus ring, drawn around the tab-shaped highlight. */
-  :root:not([popup-window], [taskbartab], [mini-window]) #PanelUI-menu-button:focus-visible > .toolbarbutton-badge-stack::after {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-outline-inset);
+  /* Keyboard focus ring: a ring in the label color, drawn just inside the
+     block's edge (an outline outside it would be cut off by the window). It
+     follows the rounded corner too. */
+  :root:not([popup-window], [taskbartab], [mini-window]) #PanelUI-menu-button:focus-visible > .toolbarbutton-badge-stack {
+    outline: var(--focus-outline-width, 2px) solid var(--appbutton-fg) !important;
+    outline-offset: calc(-2 * var(--focus-outline-width, 2px)) !important;
   }
 
   /* Notification badges (update ready, add-on alert, …): keep Firefox's own
